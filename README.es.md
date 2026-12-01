@@ -167,6 +167,21 @@ Objeto con estilos CSS en línea para personalizar el botón principal.
 />
 ```
 
+### `include` (opcional)
+Limita los países que muestra el selector. Acepta continentes, nombres de país o códigos ISO (sin distinguir mayúsculas ni tildes), como texto separado por comas o como array. Continentes: `AMERICA`, `EUROPA`/`EUROPE`, `ASIA`, `AFRICA`, `OCEANIA`. Si no se indica, se muestran todos los países. Si ningún valor coincide, se muestran todos y se registra una advertencia.
+
+**Tipo:** `string | string[] | null`  
+**Por defecto:** `null`
+
+```tsx
+<TelpickReact include="AMERICA" />
+<TelpickReact include="AMERICA, EUROPA" />
+<TelpickReact include={['PERU', 'COLOMBIA']} />
+<TelpickReact include={['PE', 'CO', 'ES']} />
+```
+
+Si solo queda un país disponible, se omite la detección por IP y se selecciona ese país.
+
 ## Personalización
 
 Puedes personalizar los estilos usando variables CSS:
@@ -276,6 +291,7 @@ const handleTimezoneChange = (zone) => {
 | `baseFlagUrl` | `string` | `''` | URL base de banderas (CDN o ruta propia). |
 | `locale` | `string` | `'es'` | Locale para orden y offset UTC. |
 | `groupByContinent` | `boolean` | `true` | Agrupa el listado por continente. |
+| `include` | `string \| string[] \| null` | `null` | Limita las zonas horarias mostradas. Acepta continentes (`AMERICA`, `EUROPA`, `ASIA`, `AFRICA`, `OCEANIA`, `ANTARTIDA`, `ATLANTICO`, `INDICO`, `ARTICO`), países (`PERU`, `PE`) o IDs IANA (`America/Lima`), p. ej. `include="EUROPA, PE"`. |
 
 ### Valor devuelto por `onChange`
 

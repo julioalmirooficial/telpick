@@ -1,6 +1,7 @@
 import timezonesByContinent from './assets/timezones-por-continente.json'
 import timezoneCountries from './timezone-countries.js'
 import FLAGS from './flags-imports.js'
+import { applyInclude, normalize } from './filters.js'
 
 ;(function captureScriptBase() {
   if (typeof document === 'undefined' || !document.currentScript?.src) return
@@ -15,16 +16,40 @@ function getDefaultBaseFlagUrl() {
   return scriptBase ? `${scriptBase.replace(/\/$/, '')}/assets/flags` : ''
 }
 
-function normalize(value) {
-  return String(value || '')
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase()
-}
-
 function getCity(timezone) {
   return timezone.split('/').pop().replace(/_/g, ' ')
 }
+
+const ZONES = Object.entries(timezonesByContinent).flatMap(([continent, timezones]) =>
+  timezones.map(id => {
+    const [country = '', countryCode = ''] = timezoneCountries[id] || []
+    return {
+      id,
+      city: getCity(id),
+      country,
+      country_code: countryCode,
+      continent,
+      flag: countryCode ? `/flags/${countryCode.toLowerCase()}.webp` : ''
+    }
+  })
+)
+
+const SEARCH_TEXT = new Map(ZONES.map(zone => [
+  zone,
+  [zone.country, zone.id, zone.city, zone.country_code, zone.continent].map(normalize).join('\n')
+]))
+
+const OCEANIA_AREAS = ['Australia', 'Pacific']
+
+const getZoneKeys = zone => [
+  zone.id,
+  zone.country_code,
+  zone.country,
+  zone.continent,
+  OCEANIA_AREAS.includes(zone.continent) ? 'oceania' : ''
+]
+
+const offsetFormatters = new Map()
 
 class TelpickZone {
   constructor({
@@ -33,7 +58,8 @@ class TelpickZone {
     styleOverrides = {},
     baseFlagUrl = '',
     locale = 'es',
-    groupByContinent = true
+    groupByContinent = true,
+    include = null
   } = {}) {
     this.timezone = timezone
     this.onChange = onChange
@@ -41,6 +67,7 @@ class TelpickZone {
     this.baseFlagUrl = baseFlagUrl || getDefaultBaseFlagUrl()
     this.locale = locale
     this.groupByContinent = groupByContinent
+    this.include = include
     this.zones = []
     this.selectedTimezone = timezone
     this.isDropdownOpen = false
@@ -52,28 +79,18 @@ class TelpickZone {
     this._boundUpdatePosition = () => this._updateDropdownPosition()
   }
 
-  _buildZones() {
-    return Object.entries(timezonesByContinent).flatMap(([continent, timezones]) =>
-      timezones.map(id => {
-        const [country = '', countryCode = ''] = timezoneCountries[id] || []
-        return {
-          id,
-          city: getCity(id),
-          country,
-          country_code: countryCode,
-          continent,
-          flag: countryCode ? `/flags/${countryCode.toLowerCase()}.webp` : ''
-        }
-      })
-    )
-  }
-
   _getOffset(timezone) {
     try {
-      const parts = new Intl.DateTimeFormat(this.locale, {
-        timeZone: timezone,
-        timeZoneName: 'shortOffset'
-      }).formatToParts(new Date())
+      const key = `${this.locale}|${timezone}`
+      let formatter = offsetFormatters.get(key)
+      if (!formatter) {
+        formatter = new Intl.DateTimeFormat(this.locale, {
+          timeZone: timezone,
+          timeZoneName: 'shortOffset'
+        })
+        offsetFormatters.set(key, formatter)
+      }
+      const parts = formatter.formatToParts(new Date())
       return parts.find(part => part.type === 'timeZoneName')?.value || ''
     } catch {
       return ''
@@ -117,7 +134,7 @@ class TelpickZone {
     if (!container) throw new Error('TelpickZone requires a valid container')
     this.container = container
     this.container.classList.add('telpick-wrapper')
-    this.zones = this._buildZones()
+    this.zones = applyInclude(ZONES, this.include, getZoneKeys)
     const selected = this._findInitialTimezone()
     this.selectedTimezone = selected?.id || null
     this.render()
@@ -152,10 +169,7 @@ class TelpickZone {
   _filteredZones() {
     const query = normalize(this.searchQuery)
     if (!query) return this.zones
-    return this.zones.filter(zone =>
-      [zone.country, zone.id, zone.city, zone.country_code, zone.continent]
-        .some(value => normalize(value).includes(query))
-    )
+    return this.zones.filter(zone => SEARCH_TEXT.get(zone).includes(query))
   }
 
   _selectZone(zone) {

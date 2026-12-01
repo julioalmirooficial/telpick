@@ -20,6 +20,7 @@ export interface TelpickOptions {
   onChange?: (country: CountryCode) => void
   styleOverrides?: Partial<CSSStyleDeclaration>
   baseFlagUrl?: string
+  include?: string | string[] | null
 }
 
 export interface TelpickZoneOptions {
@@ -29,6 +30,7 @@ export interface TelpickZoneOptions {
   baseFlagUrl?: string
   locale?: string
   groupByContinent?: boolean
+  include?: string | string[] | null
 }
 
 export class Telpick {

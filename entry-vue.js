@@ -7,6 +7,7 @@ export const TelpickVue = {
     code: { type: String, default: null },
     styleOverrides: { type: Object, default: () => ({}) },
     baseFlagUrl: { type: String, default: '' },
+    include: { type: [String, Array], default: null },
   },
   emits: ['update:code'],
   mounted() {
@@ -15,6 +16,7 @@ export const TelpickVue = {
       onChange: (country) => this.$emit('update:code', country),
       styleOverrides: this.styleOverrides || {},
       baseFlagUrl: this.baseFlagUrl || '',
+      include: this.include,
     });
     this.telpickInstance.init(this.$el);
   },

@@ -8,7 +8,8 @@ export const TelpickZoneVue = {
     styleOverrides: { type: Object, default: () => ({}) },
     baseFlagUrl: { type: String, default: '' },
     locale: { type: String, default: 'es' },
-    groupByContinent: { type: Boolean, default: true }
+    groupByContinent: { type: Boolean, default: true },
+    include: { type: [String, Array], default: null }
   },
   emits: ['update:timezone'],
   mounted() {
@@ -18,7 +19,8 @@ export const TelpickZoneVue = {
       styleOverrides: this.styleOverrides,
       baseFlagUrl: this.baseFlagUrl,
       locale: this.locale,
-      groupByContinent: this.groupByContinent
+      groupByContinent: this.groupByContinent,
+      include: this.include
     })
     this.telpickZoneInstance.init(this.$el)
   },
